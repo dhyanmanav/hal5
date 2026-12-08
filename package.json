@@ -1,0 +1,28 @@
+{
+  "name": "hackpass",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Hackathon operations site: Unstop import, rotating QR ID cards, scanner, admin dashboard, room allocation, email queue.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "netlify dev",
+    "test": "node --test test/core.test.mjs test/api-smoke.test.mjs test/scan-e2e.test.mjs test/ui-smoke.test.mjs test/gate-mail.test.mjs",
+    "setup-db": "node scripts/setup-db.mjs",
+    "sample": "node scripts/make-sample-xlsx.mjs",
+    "check": "node scripts/check-bundle.mjs"
+  },
+  "dependencies": {
+    "mongodb": "^6.10.0",
+    "nodemailer": "^10.6.3"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0",
+    "jsdom": "^31.0.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^1.4.4",
+    "xlsx": "0.18.5"
+  }
+}

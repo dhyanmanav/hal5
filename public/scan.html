@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Hack a League 5.0 · Scanner</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main class="wrap">
+<div class="row"><div class="grow"><h1 style="margin:0">Scanner</h1><span class="mute">Hack a League 5.0 · IT Virtuoso</span></div><a class="btn sm ghost" href="/admin/" id="adminLink" hidden>Admin</a><button class="btn sm ghost" id="out">Sign out</button></div>
+<div class="card"><label for="type">Scanning for</label><select id="type"></select><p class="mute" id="stat">&nbsp;</p></div>
+<video id="v" playsinline muted></video><canvas id="c" class="hidden"></canvas>
+<div id="cam" class="msg info">Starting camera…</div>
+<div id="result" class="hidden" role="status" aria-live="assertive"></div>
+<div class="card"><h2>No QR? Find the person</h2>
+<div class="row"><input id="q" class="grow" placeholder="Name, email, team or college" autocomplete="off"><button class="btn" id="sb">Search</button></div>
+<div id="found"></div></div>
+</main>
+<script src="/vendor/jsQR.js"></script><script type="module" src="/js/scan.js"></script></body></html>

@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Hack a League 5.0 · Sign in</title><link rel="stylesheet" href="/css/app.css"></head>
+<body><main class="wrap">
+<h1 id="ev" style="margin-bottom:.1em">Hack a League 5.0</h1><p style="margin:0 0 .4em;font-weight:600">IT Virtuoso · Department of Computer Science and Engineering</p><p class="mute">Your pass, team room and updates in one place.</p>
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" id="t1" aria-selected="true">Team leader or staff</button>
+  <button class="tab" role="tab" id="t2" aria-selected="false">Teammate</button>
+</div>
+<section class="card" id="p1">
+  <form id="f1"><label for="em">Email used on Unstop</label><input id="em" type="email" autocomplete="email" inputmode="email" required>
+  <div id="codeRow" class="hidden"><label for="code">6-digit code from your email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}"></div>
+  <p><button class="btn" id="go" type="submit">Send code</button></p></form>
+  <div id="m1" class="msg hidden" role="alert"></div>
+</section>
+<section class="card hidden" id="p2">
+  <p class="mute">Ask your team leader for the invite code. It is on their pass page.</p>
+  <form id="f2"><label for="ic">Invite code</label><input id="ic" maxlength="8" autocapitalize="characters" style="text-transform:uppercase" required>
+  <label for="em2">Your email (the one you registered with)</label><input id="em2" type="email" required>
+  <p><button class="btn" type="submit">Open my pass</button></p></form>
+  <div id="m2" class="msg hidden" role="alert"></div>
+</section>
+<p class="mute" style="text-align:center;margin-top:28px">IT Virtuoso · Department of Computer Science and Engineering</p></main>
+<script type="module" src="/js/login.js"></script></body></html>
