@@ -67,7 +67,7 @@ export default createRouter({
   'GET /api/admin/teams': async (c) => {
     admin(c); const db = await getDb();
     const [teams, rooms, people] = await Promise.all([
-      db.collection('teams').find({}, { projection: { _id: 0 } }).sort({ name: 1 }).toArray(),
+      db.collection('teams').find({}, { projection: { _id: 0, inviteCode: 0 } }).sort({ name: 1 }).toArray(),
       db.collection('rooms').find({}, { projection: { rid: 1, name: 1, _id: 0 } }).toArray(),
       db.collection('participants').find({}, { projection: { tkey: 1, role: 1, name: 1, email: 1, joined: 1, _id: 0 } }).toArray(),
     ]);
@@ -115,9 +115,7 @@ export default createRouter({
     if (!p) throw new HttpError(404, 'Participant not found.');
     const merged = { ...p, ...set };
     set.search = searchText(merged);
-    const update = { $set: set };
-    if (set.email && set.email !== p.email) update.$unset = { googleSub: '' };
-    try { await db.collection('participants').updateOne({ pid: p.pid }, update); } catch (e) { if (e.code === 11000) throw new HttpError(409, 'Another participant already uses that email.'); throw e; }
+    try { await db.collection('participants').updateOne({ pid: p.pid }, { $set: set }); } catch (e) { if (e.code === 11000) throw new HttpError(409, 'Another participant already uses that email.'); throw e; }
     await rebuildTeams(db); await audit(db, s, 'participant.update', { pid: p.pid, fields: Object.keys(set) });
     return { ok: true };
   },

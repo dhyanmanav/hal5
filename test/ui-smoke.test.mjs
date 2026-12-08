@@ -18,9 +18,9 @@ function page(htmlPath, url, routes) {
   return { w, errors, calls };
 }
 
-test('participant pass page renders name, rotating QR, room, invite code, announcements', async () => {
+test('participant pass page renders name, rotating QR, room, team, and announcements', async () => {
   const data = { now: Date.now(), me: { pid: 'ABCD2345', name: 'Asha Rao', email: 'a@x.com', college: 'GAT', role: 'leader', secret: 'ab'.repeat(20) },
-    team: { name: 'Alpha', size: 3, members: [{ name: 'Asha Rao', role: 'leader', joined: true }, { name: 'Ravi', role: 'member', joined: false }], inviteCode: 'KQ7M2XPA' },
+    team: { name: 'Alpha', size: 3, members: [{ name: 'Asha Rao', role: 'leader', joined: true }, { name: 'Ravi', role: 'member', joined: false }] },
     room: { name: 'LH-101', notes: 'First floor' }, announcements: [{ title: 'Dinner at 8', body: 'Canteen <b>hall</b>', createdAt: new Date().toISOString() }],
     scans: [{ type: 'entry', at: new Date().toISOString() }], types: [{ key: 'entry', label: 'Entry' }, { key: 'dinner', label: 'Dinner' }],
     settings: { eventName: 'TestHack', tagline: '24h', venue: 'Block A', startsAt: '', contactPhone: '+91 99999 11111', whatsappLink: 'https://chat.whatsapp.com/x', helpEmail: 'help@x.com', wifi: 'net / pass', amenities: 'Water: ground floor', schedule: '9:00 AM | Opening' } };
@@ -30,7 +30,8 @@ test('participant pass page renders name, rotating QR, room, invite code, announ
   w.close();
   assert.deepEqual(errors, []);
   assert.match(w.document.getElementById('qr').innerHTML, /<svg/);
-  for (const s of ['Asha Rao', 'LH-101', 'KQ7M2XPA', 'Dinner at 8', 'Opening', 'tel:+919999911111']) assert.ok(html.includes(s), 'missing ' + s);
+  for (const s of ['Asha Rao', 'LH-101', 'Alpha', 'Dinner at 8', 'Opening', 'tel:+919999911111']) assert.ok(html.includes(s), 'missing ' + s);
+  assert.ok(!html.includes('Invite teammates'));
   assert.ok(!html.includes('<b>hall</b>'), 'announcement HTML is escaped');
 });
 
@@ -62,6 +63,20 @@ test('admin console shows the passcode screen (and no tabs) until unlocked', asy
   assert.ok(w.document.getElementById('pc'), 'passcode field is shown');
   assert.equal(w.document.querySelectorAll('#tabs .tab').length, 0, 'no admin tabs before unlock');
   assert.ok(!w.document.body.textContent.includes('participants'), 'no data leaks before unlock');
+  w.close(); assert.deepEqual(errors, []);
+});
+
+test('Google sign-in is the simple default, with no invite field and working staff fallback tab', async () => {
+  const { w, errors } = page('public/index.html', 'https://x.test/', {});
+  w.eval(await bundle('public/js/login.js'));
+  assert.equal(w.document.getElementById('googleLogin').getAttribute('href'), '/api/auth/google/start');
+  assert.match(w.document.getElementById('googleCard').textContent, /No team invite code is needed/);
+  assert.equal(w.document.getElementById('invite'), null);
+  const fallback = w.document.querySelector('details');
+  assert.equal(fallback.open, false);
+  fallback.open = true;
+  w.document.getElementById('t2').click();
+  assert.equal(w.document.getElementById('p2').classList.contains('hidden'), false);
   w.close(); assert.deepEqual(errors, []);
 });
 

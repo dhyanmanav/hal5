@@ -147,7 +147,7 @@ async function teams() {
     { label: 'Team', get: (x) => x.name }, { label: 'College', get: (x) => x.college }, { label: 'Size', get: (x) => x.size }, { label: 'Joined', get: (x) => `${x.joined}/${x.size}` },
     { label: 'Leader', get: (x) => x.leaderName }, { label: 'Leader email', get: (x) => x.leaderEmail },
     { label: 'Room', get: (x) => x.room, html: sel, bind: (tr, x) => { $('select', tr).onchange = async (e) => { try { await post('/api/admin/team/room', { tid: x.tid, rid: e.target.value || null }); x.rid = e.target.value || null; x.room = S.rooms.find((y) => y.rid === x.rid)?.name || ''; toast('Room updated'); } catch (er) { err(er); } }; } },
-    { label: 'Invite code', get: (x) => x.inviteCode }, { label: 'Members', get: (x) => x.members },
+    { label: 'Members', get: (x) => x.members },
   ];
   view.innerHTML = '<div id="tb"></div>'; table($('#tb'), cols, t.teams, { csvName: 'teams.csv' });
 }

@@ -23,14 +23,14 @@ Already done for you: the MongoDB connection, a random login-signing key, event 
 ## 1. What you get
 | Who | Page | What it does |
 |---|---|---|
-| Participant (leader or teammate) | `/` -> `/me.html` | Google sign-in using the verified email on the Unstop import; teammates need their leader's invite code the first time. Email-code/password sign-in remains available as a fallback. |
+| Participant (leader or teammate) | `/` -> `/me.html` | Continue with Google using the verified email on the Unstop import. No invite code or password is required for Google sign-in. Email-code/password remains a fallback. |
 | Volunteer | `/scan.html` | Camera scanner: choose Entry / Dinner / Snacks / Breakfast / Swag, scan, get a big green or red result with name, team and room. Search fallback without a QR |
 | Staff | `/` -> `/scan.html` or `/admin/` | Google sign-in for an authorized staff/admin email, or an emailed 6-digit code |
 | Organizer | `/admin/` | **Two locks**: emailed code, then the organizer passcode. Import, searchable table of every column, teams, rooms and shuffle, scans (with undo), email queue, announcements, help inbox, staff, event details, backup, audit log |
 
 The admin console is a separate page with its own separate API (`/api/admin/*`, plus `/api/gate/*` for the passcode). Admin data is refused until both locks are passed, and the passcode check is rate limited (6 tries per 15 minutes per account).
 
-**How participant sign-in works:** Google OAuth verifies the Google account's email, and the server only signs in a participant if that normalized address exactly matches an email in the Unstop import. Members also provide their team's current invite code the first time; the Google subject is then linked to that participant record. Organizer/staff addresses must match `ADMIN_EMAILS` or a staff record. Sessions last 30 days. Email-code/password login is retained as a fallback; passwords are salted and hashed with scrypt.
+**How participant sign-in works:** Google OAuth verifies the Google account's email, and the server only signs in a participant if that normalized address exactly matches an email in the Unstop import. No team invite code is used. Organizer/staff addresses must match `ADMIN_EMAILS` or a staff record. Sessions last 30 days. Email-code/password login is retained as a fallback; passwords are salted and hashed with scrypt.
 
 **How the rotating QR works:** each person has a secret on the server. Their phone receives it once at sign-in and computes `HMAC-SHA256(secret, time/30s)` itself, so 1,300 phones cost no server requests for QR refreshes. At a counter the server recomputes the code (accepting one 30-second window either side). A screenshot expires within about a minute, and a unique database index prevents duplicate scans per person and scan type. The pass requests a screen wake lock where the browser supports it; websites cannot directly set a phone's brightness, so set brightness manually if needed.
 
@@ -100,7 +100,7 @@ My rough estimate for ~1,300 people is well under 300 credits, **but deploys are
 - Security: Google email verification and signed OAuth state, nonce and PKCE; Google email must match the imported roster or staff/admin allowlist; signed HttpOnly cookie sessions; participant password fallback uses salted scrypt hashes; first-time email codes are hashed, expire in 10 minutes and allow 5 attempts; rate limits on logins, scans, help and the passcode; roles enforced on the server for every call; strict security headers in `netlify.toml`; audit log of admin actions. Logging out also removes the locally cached pass.
 - A hidden URL is not security: `/admin/` is simply not linked, and the real protection is the two locks.
 - You hold personal data (names, emails, phones, colleges): keep the admin list short, do not share backups, delete the database after the event.
-- Teammates must provide their leader's current invite code during first-time setup, in addition to verifying their own registered email. The password is then used for later sign-ins, and attempts are rate limited.
+- Participants use the Google account matching their imported email; staff must be added by an organizer or placed in `ADMIN_EMAILS`.
 
 ## 8. Troubleshooting
 | Symptom | Check |
@@ -109,7 +109,7 @@ My rough estimate for ~1,300 people is well under 300 credits, **but deploys are
 | "Server is not configured" | `SESSION_SECRET` or `MONGODB_URI` missing in Netlify variables; redeploy after adding |
 | "Database is busy or unreachable" | Atlas Network Access must allow 0.0.0.0/0; cluster paused; special characters in the password must be URL-encoded |
 | Admin page says "Enter the passcode" again | The 24-hour admin session ended; enter it again |
-| Google sign-in says account is not registered | Use the Google account whose verified email exactly matches the email in the Unstop import; members need the leader's invite code on their first Google sign-in |
+| Google sign-in says account is not registered | Participants must use the Google account whose verified email exactly matches the email in the Unstop import; staff must be added in the organizer console or `ADMIN_EMAILS` |
 | Scanner: "Pass is expired or fake" | The phone's clock is wrong or the page was left offline. Refresh the pass |
 | Import skips rows | The report lists each skipped row (bad or duplicate email) |
 | Camera will not start | Allow camera permission (HTTPS is provided by Netlify) |

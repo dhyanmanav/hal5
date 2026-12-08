@@ -21,7 +21,7 @@ test('POST without the x-hk header is blocked (CSRF guard)', async () => {
   const r = await auth(R('/api/auth/request-otp', { method: 'POST', body: '{}' }));
   assert.equal(r.status, 403);
 });
-test('Google OAuth binds the callback to signed state, nonce, PKCE, and the member invite', () => {
+test('Google OAuth binds callback to signed state, nonce, and PKCE without requiring an invite code', () => {
   const previous = ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REDIRECT_URI'].map((k) => process.env[k]);
   Object.assign(process.env, {
     GOOGLE_CLIENT_ID: 'test-client-id',
@@ -29,7 +29,7 @@ test('Google OAuth binds the callback to signed state, nonce, PKCE, and the memb
     GOOGLE_REDIRECT_URI: 'https://x.test/api/auth/google/callback',
   });
   try {
-    const r = startGoogleOAuth(R('/api/auth/google/start'), 'a1b2c3d4');
+    const r = startGoogleOAuth(R('/api/auth/google/start'));
     assert.equal(r.status, 302);
     const authorize = new URL(r.headers.get('location'));
     assert.equal(authorize.searchParams.get('client_id'), 'test-client-id');
@@ -38,7 +38,7 @@ test('Google OAuth binds the callback to signed state, nonce, PKCE, and the memb
     const cookie = r.headers.get('set-cookie').split(';', 1)[0];
     const callback = R('/api/auth/google/callback?state=' + encodeURIComponent(authorize.searchParams.get('state')), { headers: { cookie } });
     const state = readGoogleOAuthState(callback);
-    assert.equal(state.invite, 'A1B2C3D4');
+    assert.equal(state.invite, undefined);
     assert.equal(readGoogleOAuthState(R('/api/auth/google/callback?state=wrong', { headers: { cookie } })), null);
     assert.equal(state.verifier.length, 43);
   } finally {

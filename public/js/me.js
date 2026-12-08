@@ -38,7 +38,6 @@ function render() {
   const done = new Map(scans.map((x) => [x.type, x.at]));
   const sched = lines(s.schedule).map((l) => { const [a, ...b] = l.split('|'); return b.length ? `<tr><td><b>${esc(a.trim())}</b></td><td>${esc(b.join('|').trim())}</td></tr>` : `<tr><td colspan="2">${esc(l)}</td></tr>`; }).join('');
   const phone = s.contactPhone.replace(/[^+\d]/g, '');
-  const join = team.inviteCode ? `${location.origin}/?code=${team.inviteCode}` : '';
   app.innerHTML = `
   <section class="pass"><div class="pass-top"><b style="font-size:1.2rem">${esc(s.eventName)}</b><br><small>${esc(s.tagline)}</small><br><small>${esc([s.clubName, s.department].filter(Boolean).join(' · '))}</small></div>
     <div class="pass-body">
@@ -54,9 +53,6 @@ function render() {
   ${announcements.length ? `<section class="card"><h2>Announcements</h2>${announcements.map((a) => `<p><b>${esc(a.title)}</b><br>${esc(a.body).replace(/\n/g, '<br>')}<br><span class="mute">${fmtTime(a.createdAt)}</span></p>`).join('<hr style="border:0;border-top:1px solid #e8ecf4">')}</section>` : ''}
   <section class="card"><h2>Your team (${team.members.length}${team.size && team.size !== team.members.length ? ' of ' + team.size : ''})</h2>
     ${team.members.map((m) => `<p style="margin:.2em 0">${esc(m.name)} ${m.role === 'leader' ? '<span class="pill">Leader</span>' : ''} <span class="pill ${m.joined ? 'ok' : ''}">${m.joined ? 'Joined' : 'Not joined yet'}</span></p>`).join('')}
-    ${team.inviteCode ? `<hr style="border:0;border-top:1px solid #e8ecf4"><p><b>Invite teammates</b><br><span class="mute">They open the link, or enter this code and their registered email.</span></p>
-      <p class="big" id="icode" style="letter-spacing:3px">${esc(team.inviteCode)}</p>
-      <div class="row"><button class="btn sm" id="copy">Copy link</button><a class="btn sm ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Join our team pass for ' + s.eventName + ': ' + join)}">Share on WhatsApp</a><button class="btn sm ghost" id="regen">New code</button></div>` : ''}
   </section>
   ${sched ? `<section class="card"><h2>Schedule</h2><table>${sched}</table></section>` : ''}
   <section class="card"><h2>Amenities</h2>${lines(s.amenities).map((l) => `<p style="margin:.2em 0">${esc(l)}</p>`).join('') || '<p class="mute">Ask at the help desk.</p>'}${row('Wi-Fi:', s.wifi)}${row('Venue:', s.venue)}</section>
@@ -73,14 +69,6 @@ function render() {
     const ta = document.getElementById('hm');
     try { await api('/api/me/help', { message: ta.value }); ta.value = ''; toast('Sent. An organizer will reach out.'); } catch (e) { toast(e.message, 4000); }
   };
-  const copy = document.getElementById('copy');
-  if (copy) {
-    copy.onclick = async () => { try { await navigator.clipboard.writeText(join); toast('Link copied'); } catch { toast(join, 6000); } };
-    document.getElementById('regen').onclick = async () => {
-      if (!confirm('Old invite code will stop working. Teammates who already joined stay signed in. Continue?')) return;
-      try { const r = await api('/api/me/regenerate-invite', {}); data.team.inviteCode = r.inviteCode; render(); } catch (e) { toast(e.message, 4000); }
-    };
-  }
   lastCounter = -1; keepScreenAwake(); tick();
 }
 

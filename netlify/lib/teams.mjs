@@ -1,6 +1,6 @@
 import { newTid, randomCode } from './util.mjs';
 
-// Recomputes team documents from participants. Keeps invite codes and room assignments.
+// Recomputes teams from participants while preserving internal metadata and room assignments.
 export async function rebuildTeams(db) {
   const groups = await db.collection('participants').aggregate([
     { $sort: { role: 1 } }, // 'leader' sorts before 'member'

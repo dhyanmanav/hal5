@@ -62,13 +62,12 @@ export function readGoogleOAuthState(req) {
   }
 }
 
-export function startGoogleOAuth(req, inviteCode = '') {
+export function startGoogleOAuth(req) {
   const { clientId, redirectUri } = config();
   const state = randomBytes(32).toString('base64url');
   const verifier = randomBytes(32).toString('base64url');
   const nonce = randomBytes(32).toString('base64url');
-  const invite = /^[A-Z0-9]{8}$/.test(String(inviteCode).toUpperCase()) ? String(inviteCode).toUpperCase() : '';
-  const body = Buffer.from(JSON.stringify({ state, verifier, nonce, invite, exp: Date.now() + STATE_TTL_SECONDS * 1000 })).toString('base64url');
+  const body = Buffer.from(JSON.stringify({ state, verifier, nonce, exp: Date.now() + STATE_TTL_SECONDS * 1000 })).toString('base64url');
   const signedState = `${body}.${signState(body)}`;
   const authorize = new URL(GOOGLE_AUTHORIZE);
   authorize.search = new URLSearchParams({

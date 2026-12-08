@@ -1,6 +1,6 @@
 import { createRouter, requireRole, rateLimit, json } from '../lib/http.mjs';
 import { getDb, DEFAULT_SETTINGS } from '../lib/db.mjs';
-import { HttpError, randomCode, newId, clean } from '../lib/util.mjs';
+import { HttpError, newId, clean } from '../lib/util.mjs';
 
 const PUBLIC_SETTINGS = ['eventName', 'tagline', 'clubName', 'department', 'venue', 'startsAt', 'contactPhone', 'whatsappLink', 'helpEmail', 'wifi', 'amenities', 'schedule'];
 
@@ -25,20 +25,9 @@ export default createRouter({
     return json({
       now: Date.now(),
       me: { pid: p.pid, name: p.name, email: p.email, college: p.college, role: p.role, secret: p.secret },
-      team: { name: p.teamName, size: team?.size || members.length, members, inviteCode: p.role === 'leader' ? team?.inviteCode : undefined },
+      team: { name: p.teamName, size: team?.size || members.length, members },
       room: room || null, announcements, scans, types, settings: pub,
     }, 200, { 'cache-control': 'private, no-store' });
-  },
-
-  'POST /api/me/regenerate-invite': async (c) => {
-    const s = requireRole(c, ['participant']);
-    const db = await getDb();
-    const p = await db.collection('participants').findOne({ pid: s.pid });
-    if (!p || p.role !== 'leader') throw new HttpError(403, 'Only the team leader can do this.');
-    await rateLimit(`regen:${p.pid}`, 5, 3600);
-    const inviteCode = randomCode(8);
-    await db.collection('teams').updateOne({ tkey: p.tkey }, { $set: { inviteCode } });
-    return { ok: true, inviteCode };
   },
 
   'POST /api/me/help': async (c) => {

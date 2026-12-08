@@ -32,26 +32,19 @@ function loginRedirect(req, payload) {
   headers.append('set-cookie', clearGoogleStateCookie(req));
   return new Response(null, { status: 302, headers });
 }
-function googleErrorRedirect(req, reason, inviteCode = '') {
+function googleErrorRedirect(req, reason) {
   const target = new URL('/', req.url);
   target.searchParams.set('google_error', reason);
-  if (/^[A-Z0-9]{8}$/.test(inviteCode)) target.searchParams.set('code', inviteCode);
   const headers = new Headers({ location: target.toString(), 'cache-control': 'no-store' });
   headers.append('set-cookie', clearGoogleStateCookie(req));
   return new Response(null, { status: 302, headers });
 }
 const personPayload = (p) => ({ role: 'participant', pid: p.pid, name: p.name });
 const validPassword = (password) => typeof password === 'string' && password.length >= PASSWORD_MIN_LENGTH && password.length <= PASSWORD_MAX_LENGTH;
-const memberInviteMatches = async (db, p, inviteCode) => {
-  if (p.role !== 'member') return true;
-  const code = String(inviteCode || '').trim().toUpperCase();
-  if (!/^[A-Z0-9]{8}$/.test(code)) return false;
-  return !!(await db.collection('teams').findOne({ tkey: p.tkey, inviteCode: code }, { projection: { _id: 1 } }));
-};
 
 export default createRouter({
   'GET /api/auth/google/start': (c) => {
-    try { return startGoogleOAuth(c.req, c.url.searchParams.get('invite') || ''); }
+    try { return startGoogleOAuth(c.req); }
     catch (e) {
       if (e instanceof HttpError && e.status === 503) return googleErrorRedirect(c.req, 'not_configured');
       throw e;
@@ -61,10 +54,9 @@ export default createRouter({
   'GET /api/auth/google/callback': async (c) => {
     const state = readGoogleOAuthState(c.req);
     if (!state) return googleErrorRedirect(c.req, 'invalid_state');
-    const inviteCode = state.invite || '';
-    if (c.url.searchParams.has('error')) return googleErrorRedirect(c.req, 'cancelled', inviteCode);
+    if (c.url.searchParams.has('error')) return googleErrorRedirect(c.req, 'cancelled');
     const code = c.url.searchParams.get('code');
-    if (!code || code.length > 2048) return googleErrorRedirect(c.req, 'failed', inviteCode);
+    if (!code || code.length > 2048) return googleErrorRedirect(c.req, 'failed');
 
     try {
       await rateLimit(`google-callback:${c.ip}`, 30, 900);
@@ -74,21 +66,16 @@ export default createRouter({
       if (staff) return loginRedirect(c.req, { role: staff.role, email: staff.email, name: staff.name });
 
       const p = await db.collection('participants').findOne({ email: identity.email, role: { $in: ['leader', 'member'] } });
-      if (!p) return googleErrorRedirect(c.req, 'unregistered', inviteCode);
-      if (p.googleSub && p.googleSub !== identity.sub) return googleErrorRedirect(c.req, 'account_mismatch', inviteCode);
-      if (!p.googleSub && !(await memberInviteMatches(db, p, inviteCode))) {
-        return googleErrorRedirect(c.req, 'invite_required', inviteCode);
-      }
-      const linked = await db.collection('participants').updateOne(
-        { pid: p.pid, $or: [{ googleSub: { $exists: false } }, { googleSub: identity.sub }] },
-        { $set: { googleSub: identity.sub, joined: true, lastLogin: new Date() } },
+      if (!p) return googleErrorRedirect(c.req, 'unregistered');
+      const updated = await db.collection('participants').updateOne(
+        { pid: p.pid },
+        { $set: { joined: true, lastLogin: new Date() } },
       );
-      if (linked.matchedCount !== 1) return googleErrorRedirect(c.req, 'account_mismatch', inviteCode);
+      if (updated.matchedCount !== 1) return googleErrorRedirect(c.req, 'unregistered');
       return loginRedirect(c.req, personPayload(p));
     } catch (e) {
-      if (e?.code === 11000) return googleErrorRedirect(c.req, 'account_mismatch', inviteCode);
       console.error(`[${c.ref}] Google sign-in failed:`, e?.message || e);
-      return googleErrorRedirect(c.req, 'unavailable', inviteCode);
+      return googleErrorRedirect(c.req, 'unavailable');
     }
   },
 
@@ -134,7 +121,6 @@ export default createRouter({
     if (p.passwordHash) throw new HttpError(400, 'This account already has a password. Sign in with your email and password.');
     const password = b.password;
     if (!validPassword(password)) throw new HttpError(400, `Choose a password with ${PASSWORD_MIN_LENGTH} to ${PASSWORD_MAX_LENGTH} characters.`);
-    if (!(await memberInviteMatches(db, p, b.inviteCode))) throw new HttpError(400, 'Ask your team leader for the current invite code before setting up your account.');
     const consumed = await db.collection('otps').deleteOne({ _id: email, hash: doc.hash, exp: { $gt: new Date() } });
     if (consumed.deletedCount !== 1) throw new HttpError(400, 'Code has already been used. Request a new code.');
     const passwordHash = await hashPassword(password);
