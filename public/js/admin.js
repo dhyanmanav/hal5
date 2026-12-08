@@ -73,7 +73,7 @@ async function dash() {
   view.innerHTML = `<div class="stats"><div class="stat"><b>${o.participants}</b>participants</div><div class="stat"><b>${o.teams}</b>teams</div><div class="stat"><b>${o.joined}</b>signed in at least once</div><div class="stat"><b>${o.unplaced}</b>teams without a room</div><div class="stat"><b>${o.openHelp}</b>open help requests</div><div class="stat"><b>${o.queuedMail}</b>emails queued</div></div>
   <div class="card"><h2>Scans so far</h2><div class="stats">${Object.entries(o.scans).map(([k, n]) => `<div class="stat"><b>${n}</b>${esc(k)}</div>`).join('') || '<span class="mute">None yet.</span>'}</div></div>
   <div class="card"><h2>System check</h2><p>Database: <span class="pill ok">connected, ${d.dbPingMs} ms</span></p>
-  <p>Login secret: ${pill(d.env.SESSION_SECRET)} Admin emails: ${pill(d.env.ADMIN_EMAILS)} Email sending (${esc(d.env.EMAIL_PROVIDER)}): ${pill(d.env.EMAIL)}</p>
+  <p>Login secret: ${pill(d.env.SESSION_SECRET)} Admin emails: ${pill(d.env.ADMIN_EMAILS)} Google login: ${pill(d.env.GOOGLE)} Email sending (${esc(d.env.EMAIL_PROVIDER)}): ${pill(d.env.EMAIL)}</p>
   <p class="mute">Emails sent in the last 24 hours: ${d.mail.sentLast24h} of ${d.mail.cap} allowed (${d.mail.reserve} kept free for login codes).</p></div>`;
 }
 const pill = (b) => `<span class="pill ${b ? 'ok' : 'bad'}">${b ? 'OK' : 'Missing'}</span>`;

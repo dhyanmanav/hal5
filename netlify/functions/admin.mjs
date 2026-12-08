@@ -37,7 +37,7 @@ export default createRouter({
     const { cap, reserve } = mailLimits();
     return {
       dbPingMs: Date.now() - started, db: process.env.MONGODB_DB || 'hackpass',
-      env: { SESSION_SECRET: (process.env.SESSION_SECRET || '').length >= 32, ADMIN_EMAILS: adminEmails().length > 0, EMAIL: mailConfigured(), EMAIL_PROVIDER: process.env.EMAIL_PROVIDER || '(not set)', SITE_URL: !!process.env.SITE_URL },
+      env: { SESSION_SECRET: (process.env.SESSION_SECRET || '').length >= 32, ADMIN_EMAILS: adminEmails().length > 0, GOOGLE: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.GOOGLE_REDIRECT_URI), EMAIL: mailConfigured(), EMAIL_PROVIDER: process.env.EMAIL_PROVIDER || '(not set)', SITE_URL: !!process.env.SITE_URL },
       mail: { cap, reserve, sentLast24h: await sentLast24h(db) },
       counts: Object.fromEntries(await Promise.all(['participants', 'teams', 'rooms', 'scans', 'staff', 'mail_jobs', 'announcements', 'help_requests'].map(async (n) => [n, await db.collection(n).estimatedDocumentCount()]))),
     };
@@ -47,7 +47,7 @@ export default createRouter({
   'GET /api/admin/participants': async (c) => {
     admin(c); const db = await getDb();
     const [people, teams, rooms, scans] = await Promise.all([
-      db.collection('participants').find({}, { projection: { secret: 0, search: 0, _id: 0 } }).toArray(),
+      db.collection('participants').find({}, { projection: { secret: 0, passwordHash: 0, googleSub: 0, search: 0, _id: 0 } }).toArray(),
       db.collection('teams').find({}, { projection: { tkey: 1, tid: 1, rid: 1, size: 1, _id: 0 } }).toArray(),
       db.collection('rooms').find({}, { projection: { rid: 1, name: 1, _id: 0 } }).toArray(),
       db.collection('scans').find({}, { projection: { pid: 1, type: 1, _id: 0 } }).toArray(),
@@ -115,7 +115,9 @@ export default createRouter({
     if (!p) throw new HttpError(404, 'Participant not found.');
     const merged = { ...p, ...set };
     set.search = searchText(merged);
-    try { await db.collection('participants').updateOne({ pid: p.pid }, { $set: set }); } catch (e) { if (e.code === 11000) throw new HttpError(409, 'Another participant already uses that email.'); throw e; }
+    const update = { $set: set };
+    if (set.email && set.email !== p.email) update.$unset = { googleSub: '' };
+    try { await db.collection('participants').updateOne({ pid: p.pid }, update); } catch (e) { if (e.code === 11000) throw new HttpError(409, 'Another participant already uses that email.'); throw e; }
     await rebuildTeams(db); await audit(db, s, 'participant.update', { pid: p.pid, fields: Object.keys(set) });
     return { ok: true };
   },

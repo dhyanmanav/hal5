@@ -22,6 +22,7 @@ async function ensureIndexes(db) {
   await Promise.all([
     c('participants').createIndex({ pid: 1 }, { unique: true }),
     c('participants').createIndex({ email: 1 }, { unique: true }),
+    c('participants').createIndex({ googleSub: 1 }, { unique: true, sparse: true }),
     c('participants').createIndex({ tkey: 1 }),
     c('teams').createIndex({ tkey: 1 }, { unique: true }),
     c('teams').createIndex({ tid: 1 }, { unique: true }),

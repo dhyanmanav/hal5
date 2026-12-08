@@ -79,6 +79,13 @@ export async function sendEmail({ to, name, subject, html, text }) {
 export async function sendOtpMail(db, to, code) {
   const job = { _id: newId(), kind: 'otp', to, subject: 'Your login code', status: 'sent', tries: 1, createdAt: new Date() };
   try {
+    const { cap, reserve } = mailLimits();
+    const since = new Date(Date.now() - 24 * 3600_000);
+    const [otpSent, allSent] = await Promise.all([
+      db.collection('mail_jobs').countDocuments({ kind: 'otp', status: 'sent', sentAt: { $gte: since } }),
+      sentLast24h(db),
+    ]);
+    if (otpSent >= reserve || allSent >= cap) throw new Error('Daily login-code email limit reached. Try again later.');
     await sendEmail({
       to, subject: `Your login code: ${code}`,
       html: wrapHtml('Your login code', `<p style="font-size:15px">Use this code to sign in. It expires in 10 minutes.</p><p style="font-size:32px;letter-spacing:6px;font-weight:700;margin:16px 0">${esc(code)}</p><p style="font-size:13px;color:#6b7690">If you did not ask for this, ignore this email.</p>`),

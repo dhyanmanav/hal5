@@ -3,8 +3,18 @@ import assert from 'node:assert/strict';
 import { codeAt, verifyCode, makePayload, parsePayload, STEP_SECONDS } from '../public/js/totp.js';
 import { guessMapping, rowsToPeople } from '../public/js/mapper.js';
 import { allocate } from '../netlify/lib/alloc.mjs';
+import { hashPassword, verifyPassword } from '../netlify/lib/password.mjs';
 
 const SECRET = 'a1'.repeat(20);
+
+test('passwords: salted hashes verify only the original password and reject malformed hashes', async () => {
+  const hash = await hashPassword('a long test password');
+  assert.match(hash, /^scrypt\$/);
+  assert.ok(await verifyPassword('a long test password', hash));
+  assert.ok(!(await verifyPassword('a different password', hash)));
+  assert.ok(!(await verifyPassword('a long test password', 'broken')));
+  assert.notEqual(await hashPassword('a long test password'), hash);
+});
 
 test('totp: code is stable inside a window and changes in the next', async () => {
   const t = 1_800_000_000_000 - (1_800_000_000_000 % (STEP_SECONDS * 1000));

@@ -4,6 +4,15 @@ import { codeAt, makePayload, secondsLeft, counterAt, STEP_SECONDS } from './tot
 const app = document.getElementById('app');
 const CACHE = 'hk_pass_v1';
 let data = null, offset = 0, lastCounter = -1, lastSync = Date.now();
+let screenLock = null;
+
+async function keepScreenAwake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try {
+    screenLock = await navigator.wakeLock.request('screen');
+    screenLock.addEventListener('release', () => { screenLock = null; });
+  } catch { /* Device/browser policy may not allow a screen wake lock. */ }
+}
 
 function lines(t) { return String(t || '').split('\n').map((s) => s.trim()).filter(Boolean); }
 function row(label, v) { return v ? `<p class="mute"><b>${esc(label)}</b> ${esc(v)}</p>` : ''; }
@@ -39,7 +48,7 @@ function render() {
       <p class="mute" style="margin:0">${esc(team.name)} · ${esc(me.college)}</p>
       <div class="stamp"><span class="pill">${esc(me.role === 'leader' ? 'Team leader' : 'Member')}</span>
         ${types.map((t) => `<span class="pill ${done.has(t.key) ? 'ok' : ''}">${esc(t.label)}${done.has(t.key) ? ' ✓' : ''}</span>`).join('')}</div>
-      <p class="mute" style="margin-top:12px">Show this screen at every counter. The code changes every ${STEP_SECONDS} seconds, so screenshots will not work. Turn screen brightness up.</p>
+      <p class="mute" style="margin-top:12px">Show this screen at every counter. The code changes every ${STEP_SECONDS} seconds. This page will keep the screen awake where supported; set brightness manually if needed.</p>
     </div></section>
   <section class="card"><h2>Your room</h2>${room ? `<p class="big">${esc(room.name)}</p>${room.notes ? `<p class="mute">${esc(room.notes)}</p>` : ''}` : '<p class="mute">Not assigned yet. Organizers will announce it here.</p>'}</section>
   ${announcements.length ? `<section class="card"><h2>Announcements</h2>${announcements.map((a) => `<p><b>${esc(a.title)}</b><br>${esc(a.body).replace(/\n/g, '<br>')}<br><span class="mute">${fmtTime(a.createdAt)}</span></p>`).join('<hr style="border:0;border-top:1px solid #e8ecf4">')}</section>` : ''}
@@ -72,7 +81,7 @@ function render() {
       try { const r = await api('/api/me/regenerate-invite', {}); data.team.inviteCode = r.inviteCode; render(); } catch (e) { toast(e.message, 4000); }
     };
   }
-  lastCounter = -1; tick();
+  lastCounter = -1; keepScreenAwake(); tick();
 }
 
 async function tick() {
@@ -90,7 +99,9 @@ async function tick() {
 }
 setInterval(tick, 500);
 document.addEventListener('visibilitychange', async () => { // resync the clock when the tab comes back, at most every 10 minutes
-  if (document.visibilityState !== 'visible' || Date.now() - lastSync < 600_000) return;
+  if (document.visibilityState !== 'visible') return;
+  keepScreenAwake();
+  if (Date.now() - lastSync < 600_000) return;
   try { const t0 = Date.now(); const r = await api('/api/time'); offset = r.now - (t0 + Date.now()) / 2; lastSync = Date.now(); } catch {}
 });
 load();

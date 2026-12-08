@@ -19,4 +19,8 @@ export function toast(msg, ms = 2600) {
 }
 export function show(el, kind, text) { el.className = 'msg ' + kind; el.textContent = text; el.classList.remove('hidden'); }
 export const fmtTime = (d) => new Date(d).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-export async function logout() { try { await api('/api/auth/logout', {}); } catch {} location.href = '/'; }
+export async function logout() {
+  try { await api('/api/auth/logout', {}); } catch {}
+  try { localStorage.removeItem('hk_pass_v1'); } catch {}
+  location.href = '/';
+}

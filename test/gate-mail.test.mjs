@@ -82,3 +82,21 @@ test('mailConfigured: smtp needs user+password; unknown provider is not configur
   assert.ok(!mail.mailConfigured());
   process.env.EMAIL_PROVIDER = 'nonsense'; assert.ok(!mail.mailConfigured());
 });
+
+test('login-code mail: stops before sending when the reserved daily quota is exhausted', async () => {
+  const oldCap = process.env.MAIL_DAILY_CAP, oldReserve = process.env.MAIL_OTP_RESERVE;
+  Object.assign(process.env, { MAIL_DAILY_CAP: '100', MAIL_OTP_RESERVE: '0' });
+  const inserted = [];
+  const db = { collection: () => ({
+    countDocuments: async () => 0,
+    insertOne: async (job) => inserted.push(job),
+  }) };
+  try {
+    await assert.rejects(mail.sendOtpMail(db, 'leader@college.edu', '123456'), /daily login-code email limit/i);
+    assert.equal(inserted.length, 1);
+    assert.equal(inserted[0].status, 'failed');
+  } finally {
+    if (oldCap === undefined) delete process.env.MAIL_DAILY_CAP; else process.env.MAIL_DAILY_CAP = oldCap;
+    if (oldReserve === undefined) delete process.env.MAIL_OTP_RESERVE; else process.env.MAIL_OTP_RESERVE = oldReserve;
+  }
+});

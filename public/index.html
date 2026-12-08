@@ -3,21 +3,41 @@
 <body><main class="wrap">
 <h1 id="ev" style="margin-bottom:.1em">Hack a League 5.0</h1><p style="margin:0 0 .4em;font-weight:600">IT Virtuoso · Department of Computer Science and Engineering</p><p class="mute">Your pass, team room and updates in one place.</p>
 <div class="tabs" role="tablist">
-  <button class="tab" role="tab" id="t1" aria-selected="true">Team leader or staff</button>
-  <button class="tab" role="tab" id="t2" aria-selected="false">Teammate</button>
+  <button class="tab" role="tab" id="t1" aria-selected="true">Participant</button>
+  <button class="tab" role="tab" id="t2" aria-selected="false">Staff</button>
 </div>
+<section class="card" id="googleCard">
+  <p class="mute">Use the same Google account email you provided during event registration.</p>
+  <label for="googleInvite">Team invite code <span class="mute">(members on their first Google sign-in)</span></label>
+  <input id="googleInvite" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+  <p><a class="btn" id="googleLogin" href="/api/auth/google/start">Continue with Google</a></p>
+  <div id="googleMsg" class="msg hidden" role="alert"></div>
+  <p class="mute">You can also use email/password below, or the staff email-code option.</p>
+</section>
 <section class="card" id="p1">
-  <form id="f1"><label for="em">Email used on Unstop</label><input id="em" type="email" autocomplete="email" inputmode="email" required>
-  <div id="codeRow" class="hidden"><label for="code">6-digit code from your email</label><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}"></div>
-  <p><button class="btn" id="go" type="submit">Send code</button></p></form>
+  <form id="f1"><label for="em">Email used on Unstop</label><input id="em" type="email" autocomplete="username" inputmode="email" required>
+  <label for="pass">Password</label><input id="pass" type="password" autocomplete="current-password" required>
+  <p><button class="btn" id="go" type="submit">Sign in</button></p></form>
+  <button class="btn ghost" id="setupToggle" type="button">First time? Set up your password</button>
+  <form id="setup" class="hidden">
+    <h2 style="margin-top:16px">First-time account setup</h2>
+    <label for="setupEmail">Email used on Unstop</label><input id="setupEmail" type="email" autocomplete="email" inputmode="email" required>
+    <label for="invite">Team invite code <span class="mute">(members only)</span></label><input id="invite" maxlength="8" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+    <div id="setupCodeRow" class="hidden">
+      <label for="setupCode">6-digit code from your email</label><input id="setupCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}">
+      <label for="newPass">Create password</label><input id="newPass" type="password" autocomplete="new-password" minlength="10" maxlength="128">
+      <p class="mute">Use 10–128 characters. You’ll use this with your email next time.</p>
+    </div>
+    <p><button class="btn" id="setupGo" type="submit">Send setup code</button></p>
+  </form>
   <div id="m1" class="msg hidden" role="alert"></div>
 </section>
 <section class="card hidden" id="p2">
-  <p class="mute">Ask your team leader for the invite code. It is on their pass page.</p>
-  <form id="f2"><label for="ic">Invite code</label><input id="ic" maxlength="8" autocapitalize="characters" style="text-transform:uppercase" required>
-  <label for="em2">Your email (the one you registered with)</label><input id="em2" type="email" required>
-  <p><button class="btn" type="submit">Open my pass</button></p></form>
-  <div id="m2" class="msg hidden" role="alert"></div>
+  <p class="mute">Staff may use Google above or sign in with a one-time email code.</p>
+  <form id="staffForm"><label for="staffEmail">Staff email</label><input id="staffEmail" type="email" autocomplete="email" inputmode="email" required>
+  <div id="staffCodeRow" class="hidden"><label for="staffCode">6-digit code from your email</label><input id="staffCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}"></div>
+  <p><button class="btn" id="staffGo" type="submit">Send code</button></p></form>
+  <div id="staffMsg" class="msg hidden" role="alert"></div>
 </section>
 <p class="mute" style="text-align:center;margin-top:28px">IT Virtuoso · Department of Computer Science and Engineering</p></main>
 <script type="module" src="/js/login.js"></script></body></html>
